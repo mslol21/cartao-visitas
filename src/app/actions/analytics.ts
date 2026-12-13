@@ -13,7 +13,8 @@ export async function trackEvent(profileId: string, eventType: AnalyticsEventTyp
       const sql = getNeonSql();
       await sql`INSERT INTO public.analytics (profile_id, event_type, metadata)
         SELECT id, ${eventType}, ${JSON.stringify(metadata ?? {})}::jsonb
-        FROM public.profiles WHERE id = ${profileId}::uuid AND ativo IS DISTINCT FROM false`;
+        FROM public.profiles p WHERE p.id = ${profileId}::uuid
+          AND (to_jsonb(p)->>'ativo')::boolean IS DISTINCT FROM false`;
       return { success: true };
     }
     const supabase = await createClient();
