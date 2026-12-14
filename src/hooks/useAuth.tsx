@@ -20,13 +20,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
-  const supabase = useMemo(() => createClient(), []);
+  const supabase = useMemo(() => process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY?.trim() ? createClient() : null, []);
   const router = useRouter();
 
   useEffect(() => {
-    const isPlaceholder = process.env.NEXT_PUBLIC_SUPABASE_URL?.includes('placeholder') || !process.env.NEXT_PUBLIC_SUPABASE_URL;
-    if (isPlaceholder && typeof window !== 'undefined') {
-      console.error('⚠️ ATENÇÃO: Variáveis de ambiente do Supabase não encontradas ou são placeholders!');
+    if (!supabase) {
+      setLoading(false);
+      return;
     }
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       (event, session) => {
@@ -59,6 +59,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [supabase]);
 
   const signUp = async (email: string, password: string) => {
+    if (!supabase) return { error: new Error('Acesso às contas temporariamente indisponível.') };
     const { error } = await supabase.auth.signUp({
       email,
       password,
@@ -70,6 +71,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signIn = async (email: string, password: string) => {
+    if (!supabase) return { error: new Error('Acesso às contas temporariamente indisponível.') };
     console.log('🚀 [Auth] Iniciando processo de login no Supabase...');
     console.log('📍 Endpoint (VERSÃO NOVA):', process.env.NEXT_PUBLIC_SUPABASE_URL);
     
@@ -98,7 +100,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const signOut = async () => {
-    await supabase.auth.signOut();
+    await supabase?.auth.signOut();
     router.push('/');
     router.refresh();
   };
