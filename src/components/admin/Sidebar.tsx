@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils";
 import { Logo } from "@/components/brand/Logo";
 
 const menuItems = [
+  { icon: Users, label: "Gerenciar cartões", href: "/gestao/cartoes" },
   { icon: LayoutDashboard, label: "Visão Geral", href: "/admin" },
   { icon: Users, label: "Usuários", href: "/admin/users" },
   { icon: CreditCard, label: "Assinaturas", href: "/admin/billing" },

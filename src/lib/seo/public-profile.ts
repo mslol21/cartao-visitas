@@ -3,16 +3,17 @@ import { createClient } from '@/utils/supabase/server';
 import { getNeonSql } from '@/utils/neon/db';
 
 export const getPublicProfile = cache(async (username: string) => {
-  if (process.env.NEON_READS_ENABLED === 'true') {
-    // Preview-only, server-side test of the migrated public profiles table.
-    // Authentication and the owner dashboard remain on Supabase until cutover.
+  if (process.env.NEON_DATABASE_URL || process.env.NEON_READS_ENABLED === 'true') {
     const sql = getNeonSql();
-    const rows = await sql`SELECT * FROM public.profiles
-      WHERE username = ${username} LIMIT 1`;
+    const rows = await sql`SELECT p.* FROM public.profiles p
+      WHERE p.username = ${username}
+        AND (to_jsonb(p)->>'ativo')::boolean IS DISTINCT FROM false
+      LIMIT 1`;
     return rows[0] || null;
   }
 
   const supabase = await createClient();
-  const { data } = await supabase.from('profiles').select('*').eq('username', username).single();
+  const { data, error } = await supabase.from('profiles').select('*').eq('username', username).maybeSingle();
+  if (error) throw error;
   return data;
 });

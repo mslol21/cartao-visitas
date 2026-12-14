@@ -1,5 +1,6 @@
 "use client";
 
+import { completeLink } from '@/lib/card-link'
 import React, { useState } from 'react';
 import type { Profile } from '@/types/profile';
 import { parseMusicProfileData } from '@/utils/music-utils';
@@ -164,6 +165,12 @@ export function MusicProfileView({ profile, isPreview = false }: MusicProfileVie
           secondaryColor={secondaryColor}
         />
 
+        {!!profile.custom_links?.length && <section aria-label="Links do artista" className="grid gap-2">
+          {profile.custom_links.map((link,index)=>{
+            const href=completeLink(link.url)
+            return href ? <a key={index} href={href} target="_blank" rel="noopener noreferrer" className="rounded-xl border border-zinc-700 p-3 text-center font-semibold">{link.title}</a> : null
+          })}
+        </section>}
         {/* Smart landing inspirado nos serviços de streaming: a capa e os links
             publicados surgem primeiro, sem ocultar contratação e portfólio. */}
         {!config.hidden_sections?.includes('releases') && (
