@@ -1,6 +1,8 @@
 'use client'
-import { useState } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { fields, labels, type Card } from './fields'
+import { PhotoPicker } from './photo-picker'
+import { preparePhoto } from './prepare-photo'
 import { saveCard } from './actions'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -11,6 +13,46 @@ export function Editor({ card }: {card: Card}) {
   const [saving, setSaving] = useState(false)
   const [notice, setNotice] = useState('')
   const links = draft.custom_links || []
+  const [preparing,setPreparing] = useState(false)
+  const pending = useRef(new Map<string,{blob:Blob; preview:string; id:string}>())
+  useEffect(() => {
+    const files = pending.current
+    return () => { for (const item of Array.from(files.values())) URL.revokeObjectURL(item.preview) }
+  }, [])
+  useEffect(() => {
+    const active = new Set([draft.photo_url,draft.cover,...draft.portfolio])
+    for (const [url,item] of Array.from(pending.current)) if (!active.has(url)) {
+      URL.revokeObjectURL(item.preview)
+      pending.current.delete(url)
+    }
+  }, [draft])
+  async function selectPhotos(kind:'photo_url'|'cover'|'portfolio', files:File[]) {
+    setPreparing(true)
+    setNotice('')
+    const added: string[] = []
+    try {
+      if (kind === 'portfolio' && files.length + draft.portfolio.length > 100) throw new Error('A galeria comporta até 100 fotos.')
+      for (const file of files) {
+        const blob = await preparePhoto(file,kind==='photo_url')
+        const id = crypto.randomUUID()
+        const url = '/api/cartoes/fotos/'+id
+        pending.current.set(url,{id,blob,preview:URL.createObjectURL(blob)})
+        added.push(url)
+      }
+      const active = new Set([kind==='photo_url'?added[0]:draft.photo_url,kind==='cover'?added[0]:draft.cover,...draft.portfolio,...added])
+      const total = Array.from(pending.current).filter(([url])=>active.has(url)).reduce((sum,[,item])=>sum+item.blob.size,0)
+      if(total>3_000_000 || Array.from(pending.current.keys()).filter(url=>active.has(url)).length>50) throw new Error('Salve as fotos em lotes menores.')
+      setDraft(previous=>kind==='portfolio'?{...previous,portfolio:[...previous.portfolio,...added]}:{...previous,[kind]:added[0]})
+    } catch(error) {
+      for(const url of added) {
+        const item = pending.current.get(url)
+        if(item) URL.revokeObjectURL(item.preview)
+        pending.current.delete(url)
+      }
+      setNotice(error instanceof Error?error.message:'Não foi possível preparar a foto.')
+    } finally {setPreparing(false)}
+  }
+  function preview(url:string) {return pending.current.get(url)?.preview || url}
   function move(index: number, step: number) {
     const items = [...links]
     ;[items[index], items[index+step]] = [items[index+step], items[index]]
@@ -18,14 +60,20 @@ export function Editor({ card }: {card: Card}) {
   }
   async function submit(event: React.FormEvent) {
     event.preventDefault()
-    if (saving) return
+    if (saving || preparing) return
     setSaving(true)
     setNotice('')
     try {
       const values = Object.fromEntries(fields.filter(key => draft[key] !== original[key]).map(key => [key, draft[key] || '']))
+      const uploads = new FormData()
+      for(const item of Array.from(pending.current.values())) uploads.append(item.id,item.blob,'foto.webp')
       const result = await saveCard({id:card.id, version:original.version, values,
-        links: JSON.stringify(draft.custom_links) === JSON.stringify(original.custom_links) ? undefined : links})
+        cover: draft.cover === original.cover ? undefined : draft.cover || '',
+        portfolio: JSON.stringify(draft.portfolio) === JSON.stringify(original.portfolio) ? undefined : draft.portfolio,
+        links: JSON.stringify(draft.custom_links) === JSON.stringify(original.custom_links) ? undefined : links}, uploads)
       if (result.version) {
+        for (const item of Array.from(pending.current.values())) URL.revokeObjectURL(item.preview)
+        pending.current.clear()
         setOriginal({...draft, version:result.version})
         setNotice('Cartão atualizado.')
       } else setNotice(result.error || 'Falha ao salvar.')
@@ -33,8 +81,33 @@ export function Editor({ card }: {card: Card}) {
     finally {setSaving(false)}
   }
   return <form onSubmit={submit} className="space-y-6">
-    <fieldset disabled={saving} className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2">{fields.map(key =>
+    <fieldset disabled={saving || preparing} className="space-y-6">
+      <section className="space-y-5 rounded-xl border bg-card p-4 sm:p-6">
+        <h2 className="text-xl font-semibold">Fotos do cartão</h2>
+        <div className="grid gap-6 sm:grid-cols-2">
+          {(['photo_url','cover'] as const).map(key=><div className="space-y-2" key={key}>
+            <h3 className="font-medium">{key==='photo_url'?'Foto ou logo':'Imagem de capa'}</h3>
+            <div className={'grid place-items-center overflow-hidden border bg-muted '+(key==='photo_url'?'size-24 rounded-full':'h-24 rounded-lg')}>
+              {draft[key]?<img alt={key==='photo_url'?'Logo atual':'Capa atual'} className={'size-full '+(key==='photo_url'?'object-contain':'object-cover')} src={preview(draft[key]!)}/>:<span className="text-sm">Sem foto</span>}
+            </div>
+            <PhotoPicker label={key==='photo_url'?'Escolher logo':'Escolher capa'} select={files=>selectPhotos(key,files)}/>
+            {draft[key] && <button type="button" className="block text-sm underline" onClick={()=>setDraft({...draft,[key]:''})}>Remover</button>}
+          </div>)}
+        </div>
+        <h3 className="font-medium">Portfólio</h3>
+        {!!draft.portfolio.length && <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+          {draft.portfolio.map((url,i)=><div key={url+i} className="space-y-1">
+            <img className="aspect-square w-full rounded-lg bg-muted object-cover" src={preview(url)} alt={'Foto '+(i+1)} loading="lazy"/>
+            <button type="button" className="text-sm underline" aria-label={'Remover foto '+(i+1)} onClick={()=>setDraft({...draft,portfolio:draft.portfolio.filter((_,j)=>j!==i)})}>Remover</button>
+          </div>)}
+        </div>}
+        <PhotoPicker label="Anexar fotos" multiple select={files=>selectPhotos('portfolio',files)}/>
+        <p className="text-sm text-muted-foreground" role="status">{preparing?'Preparando fotos…':'JPG, PNG ou WebP. Use Salvar cartão para aplicar as alterações.'}</p>
+        <details><summary className="cursor-pointer text-sm">Usar URL da logo</summary>
+          <Input aria-label="URL da foto ou logo" value={draft.photo_url || ''} onChange={e=>setDraft({...draft,photo_url:e.target.value})}/>
+        </details>
+      </section>
+      <div className="grid gap-4 sm:grid-cols-2">{fields.filter(key=>key!=='photo_url').map(key =>
         <label className="space-y-1 text-sm" key={key}>{labels[key]}
           <Input value={draft[key] || ''} onChange={e=>setDraft({...draft,[key]:e.target.value})} />
         </label>)}</div>
@@ -50,6 +123,6 @@ export function Editor({ card }: {card: Card}) {
       </div>)}
       <Button type="button" variant="outline" onClick={()=>setDraft({...draft,custom_links:[...links,{title:'',url:''}]})}>Adicionar link</Button>
     </fieldset>
-    <div className="flex items-center gap-4"><Button disabled={saving}>{saving?'Salvando…':'Salvar cartão'}</Button><p role="status">{notice}</p></div>
+    <div className="flex items-center gap-4"><Button disabled={saving || preparing}>{saving?'Salvando…':'Salvar cartão'}</Button><p role="status">{notice}</p></div>
   </form>
 }

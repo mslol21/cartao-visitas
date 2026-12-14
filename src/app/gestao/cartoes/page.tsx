@@ -27,9 +27,12 @@ export default async function Cards({searchParams}:{searchParams:Promise<{perfil
   let card: Card | undefined
   if (perfil) {
     if (!/^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i.test(perfil)) notFound()
-    const rows = await sql.query('SELECT id, username, updated_at::text AS version, custom_links, ' + fields.join(', ') + ' FROM public.profiles WHERE id=$1::uuid',[perfil])
+    const rows = await sql.query("SELECT id, username, updated_at::text AS version, custom_links, custom_fields->>'imagem_fundo' AS cover, custom_fields->'portfolio_images' AS portfolio, " + fields.join(', ') + ' FROM public.profiles WHERE id=$1::uuid',[perfil])
     card = rows[0] as Card | undefined
     if (!card) notFound()
+    const stored: unknown = card.portfolio
+    card.portfolio = (Array.isArray(stored) ? stored : typeof stored === 'string' ? stored.split(/[,;]/) : [])
+      .filter((url): url is string => typeof url === 'string' && Boolean(url.trim()))
   }
   const term = typeof q==='string'?q.trim().slice(0,150):''
   const rows = card?[]:await sql`SELECT id, username, coalesce(nullif(business_name,''),nullif(name,''),username,'Sem nome') AS title FROM public.profiles

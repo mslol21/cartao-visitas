@@ -7,5 +7,6 @@ export type Field = keyof typeof labels
 export const fields = Object.keys(labels) as Field[]
 export type CardLink = { title: string; url: string }
 export type Card = Record<Field, string | null> & {
+  cover: string | null; portfolio: string[];
   id: string; username: string | null; version: string | null; custom_links: CardLink[] | null
 }
