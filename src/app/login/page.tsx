@@ -12,12 +12,14 @@ export const metadata: Metadata = {
   robots: 'noindex, nofollow', // Não indexar páginas de login
 }
 
+import Link from 'next/link'
 import { Suspense } from 'react'
 
 export default function LoginPage() {
   return (
     <Suspense fallback={<div className="min-h-screen bg-background" />}>
       <AuthForm mode="login" />
+      <nav className="text-center py-4"><Link href="/gestao/cartoes" className="underline">Gestão master dos cartões</Link></nav>
     </Suspense>
   );
 }
