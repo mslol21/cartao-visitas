@@ -401,7 +401,8 @@ export function MassamiTagProfile({
     profile?.address ||
     '';
 
-  const hoursText = '';
+  const hoursText = profile?.horario_funcionamento || Object.entries(profile?.business_hours || {})
+    .filter(([, hours]) => Boolean(hours)).map(([day, hours]) => day + ' ' + hours).join(' · ');
 
   // Chips Rápidos Dinâmicos
   const dynamicChips: ServiceChip[] = isMassami
