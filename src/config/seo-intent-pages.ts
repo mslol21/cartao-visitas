@@ -24,7 +24,7 @@ export const seoIntentPages = {
     localContext: "Atendimento em São Paulo e online para outras regiões do Brasil.",
     faq: [
       ["Quanto custa criar um site profissional?", "O valor depende do número de páginas, integrações e recursos necessários. A Konnexy avalia o objetivo do negócio antes de propor o escopo."],
-      ["O site já fica preparado para aparecer no Google?", "Sim. A estrutura pode incluir metadata, sitemap, robots, canonical, dados estruturados e conteúdo organizado para SEO. O posicionamento depende também de autoridade, concorrência e evolução do conteúdo."],
+      ["O site já fica preparado para aparecer no Google?", "Sim. Organizamos o conteúdo e a estrutura da página para facilitar a descoberta nos mecanismos de busca. O posicionamento depende também da concorrência, relevância e evolução do conteúdo, sem garantia de posição."],
       ["A Konnexy atende apenas empresas da capital?", "Não. O atendimento pode ser feito em São Paulo e também de forma online para negócios de outras regiões do Brasil."]
     ]
   },

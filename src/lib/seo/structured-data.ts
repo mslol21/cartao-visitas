@@ -5,13 +5,15 @@ const websiteId = `${SITE_URL}/#website`;
 
 const areaServed = [
   { '@type': 'Country', name: 'Brasil' },
-  { '@type': 'AdministrativeArea', name: 'São Paulo', containedInPlace: { '@type': 'Country', name: 'Brasil' } },
+  { '@type': 'City', name: 'São Paulo', containedInPlace: { '@type': 'AdministrativeArea', name: 'São Paulo' } },
+  { '@type': 'Place', name: 'Zona Leste de São Paulo' },
+  { '@type': 'Place', name: 'Guaianases, São Paulo' },
 ];
 
 export function generateOrganizationSchema() {
   return { '@context': 'https://schema.org', '@graph': [
     {
-      '@type': ['Organization', 'ProfessionalService'],
+      '@type': 'Organization',
       '@id': organizationId,
       name: 'Konnexy',
       alternateName: 'Konnexy Web',

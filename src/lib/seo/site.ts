@@ -2,7 +2,7 @@ import type { Metadata } from 'next';
 
 export const SITE_URL = 'https://www.konnexy.com.br';
 export const SITE_NAME = 'Konnexy';
-export const SITE_DESCRIPTION = 'Sites, cardápios digitais, agendamento e PDV para pequenos negócios. Conheça as soluções da Konnexy e encontre a ideal para sua empresa.';
+export const SITE_DESCRIPTION = 'Criação de sites, presença no Google e soluções digitais para pequenos negócios. Atendimento na Zona Leste de São Paulo, Guaianases e online.';
 export const SOCIAL_IMAGE = {
   url: `${SITE_URL}/images/konnexy-social.png`,
   width: 1200, height: 630, type: 'image/png',
